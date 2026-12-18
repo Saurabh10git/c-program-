@@ -1,0 +1,138 @@
+// Function	Kaam
+// malloc(size)	Given bytes ki memory deta hai, garbage values ke sath
+// calloc(n, size)	n elements ki memory deta hai, sab 0 se initialize
+// realloc(ptr, new_size)	Purani memory ka size badal deta hai
+// free(ptr)	Memory wapas heap ko de deta hai
+
+// 1. malloc
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int n, i;
+    printf("Kitne numbers? ");
+    scanf("%d", &n);
+
+    int *arr = (int *)malloc(n * sizeof(int));
+    if (arr == NULL)
+    { /* hamesha check kar */
+        printf("Memory allocate nahi hui!\n");
+        return 1;
+    }
+
+    for (i = 0; i < n; i++)
+    {
+        printf("arr[%d] = ", i);
+        scanf("%d", &arr[i]);
+    }
+
+    int sum = 0;
+    for (i = 0; i < n; i++)
+        sum += arr[i];
+    printf("Sum = %d\n", sum);
+
+    free(arr);  /* memory wapas */
+    arr = NULL; /* dangling pointer se bachne ke liye */
+    return 0;
+}
+
+// 2. calloc
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int *arr = (int *)calloc(5, sizeof(int));
+    if (arr == NULL)
+        return 1;
+
+    for (int i = 0; i < 5; i++)
+        printf("%d ", arr[i]); /* output: 0 0 0 0 0 */
+
+    free(arr);
+    return 0;
+}
+// malloc mein ye same print karta to garbage aata. Yahi difference hai.
+
+// 3. realloc
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int *arr = (int *)malloc(3 * sizeof(int));
+    if (arr == NULL)
+        return 1;
+
+    for (int i = 0; i < 3; i++)
+        arr[i] = i + 1;
+
+    /* size 3 se 6 karna hai */
+    int *temp = (int *)realloc(arr, 6 * sizeof(int));
+    if (temp == NULL)
+    {
+        free(arr); /* purani memory leak na ho */
+        return 1;
+    }
+    arr = temp;
+
+    for (int i = 3; i < 6; i++)
+        arr[i] = (i + 1) * 10;
+
+    for (int i = 0; i < 6; i++)
+        printf("%d ", arr[i]);
+    /* output: 1 2 3 40 50 60 */
+
+    free(arr);
+    return 0;
+}
+
+// Dhyaan de: arr = realloc(arr, ...) seedha mat likh. Agar fail hua to NULL aayega aur purana pointer kho jaayega (memory leak). Hamesha temp use kar.
+// 4. Dynamic Structure + String
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct Student
+{
+    int roll;
+    char *name; /* name bhi dynamic */
+};
+
+int main(void)
+{
+    struct Student *s = (struct Student *)malloc(sizeof(struct Student));
+    if (s == NULL)
+        return 1;
+
+    s->roll = 101;
+    s->name = (char *)malloc(20 * sizeof(char));
+    if (s->name == NULL)
+    {
+        free(s);
+        return 1;
+    }
+    strcpy(s->name, "Saurabh");
+
+    printf("Roll: %d, Name: %s\n", s->roll, s->name);
+
+    free(s->name); /* pehle andar wala */
+    free(s);       /* phir bahar wala */
+    return 0;
+}
+
+//
+// Common galtiyan (exam aur interview dono mein poochi jaati hain)
+// Memory leak : malloc kiya par free nahi kiya.Dangling pointer : free ke baad pointer use karna.Isliye ptr = NULL kar de.Double free : Same pointer ko do baar free karna, program crash ho sakta hai.NULL check na karna : malloc fail ho sakta hai.Out of bounds : n size allocate kiya aur arr[n] access kiya.Stack memory free karna : int x;
+// free(&x);
+// bilkul galat hai, sirf heap wali memory free hoti hai.
+
+// Heap pe :
+
+// s ──► [roll = 101 | name ──┐ ] < -allocation 1(struct)
+//  │
+//  ▼
+// [S a u r a b h \0 ...] < -allocation 2(string)
